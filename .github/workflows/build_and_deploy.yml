@@ -48,6 +48,6 @@ jobs:
           3.73.187.39
         # Optional, SSH known hosts file content
         known_hosts: |
-          3.73.187.39 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFPYJDOesJo7cyobs6S4mjhhud13BpmG0GnLZ/Q8yf7Y
+          3.73.187.39 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDVrYVhPJnoeiIAn04Jk+9kk2+i3g9oI3XYm4ShQaHiL
         options: |
           -u ansible    

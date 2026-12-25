@@ -1,17 +1,19 @@
 services:
-  nginx:
-    image: nginx:1.29.0-alpine
-    container_name: dddns-apiserver-nginx
+  caddy:
+    image: caddy:2-alpine
+    container_name: dddns-caddy
     ports:
-      - "53535:53535"
+      - "80:80"         # ACME HTTP-01 challenge
+      - "53535:53535"   # dddns API (TLS)
     volumes:
       - type: bind
-        source: /opt/dddns/nginx/nginx.conf
-        target: /etc/nginx/nginx.conf
+        source: /opt/dddns/caddy/Caddyfile
+        target: /etc/caddy/Caddyfile
         read_only: true
-      - type: bind
-        source: /etc/letsencrypt
-        target: /etc/letsencrypt
-        read_only: true
+      - caddy_data:/data   # certificates; persisted to stay under Let's Encrypt rate limits
+    depends_on:
+      - apiserver
     restart: 'unless-stopped'
 
+volumes:
+  caddy_data:

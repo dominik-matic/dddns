@@ -53,9 +53,13 @@ func NewUpdateHandler(authToken string) http.HandlerFunc {
 func prepareData(data *models.RequestData) {
 	data.Name = strings.ToLower(data.Name)
 	data.Type = strings.ToUpper(data.Type)
-	data.Value = strings.ToLower(data.Value)
 
 	if data.Type == "" {
 		data.Type = "A"
+	}
+
+	// TXT values (e.g. ACME DNS-01 tokens) are case sensitive
+	if data.Type != "TXT" {
+		data.Value = strings.ToLower(data.Value)
 	}
 }
