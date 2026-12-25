@@ -45,6 +45,32 @@
       state: started
       enabled: true
 
+  # systemd-resolved's stub listeners (127.0.0.53/54:53) block publishing :53.
+  - name: ensure resolved drop-in directory exists
+    file:
+      path: /etc/systemd/resolved.conf.d
+      state: directory
+      mode: '0755'
+
+  - name: disable systemd-resolved stub listener
+    copy:
+      dest: /etc/systemd/resolved.conf.d/no-stub.conf
+      mode: '0644'
+      content: |
+        [Resolve]
+        DNSStubListener=no
+    notify: restart systemd-resolved
+
+  - name: point resolv.conf at upstream resolvers instead of the stub
+    file:
+      src: /run/systemd/resolve/resolv.conf
+      dest: /etc/resolv.conf
+      state: link
+      force: true
+
+  - name: apply resolver changes before deploying
+    meta: flush_handlers
+
   # --- dddns ---
   - name: ensure config directories exist
     file:
@@ -90,3 +116,9 @@
       state: present
       recreate: always
       remove_orphans: true
+
+  handlers:
+  - name: restart systemd-resolved
+    service:
+      name: systemd-resolved
+      state: restarted
