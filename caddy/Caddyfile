@@ -1,0 +1,5 @@
+# TLS for the dddns API. Caddy gets and renews the certificate itself
+# (HTTP-01 on :80) and retries in the background until DNS resolves.
+ns1.dominikmatic.com:53535 {
+	reverse_proxy dddns-apiserver:53530
+}

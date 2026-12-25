@@ -9,7 +9,8 @@ services:
       MYSQL_PASSWORD: ${DB_PASS}
       MYSQL_DATABASE: ${DB_NAME}
     volumes:
-      - ./initdb:/docker-entrypoint-initdb.d
+      - ./initdb:/docker-entrypoint-initdb.d   # only runs when mysql_data is empty
+      - mysql_data:/var/lib/mysql
     env_file:
       - .env
     logging:
@@ -24,6 +25,7 @@ services:
     restart: unless-stopped
     ports:
       - "53:53/udp"
+      - "53:53/tcp"
     env_file:
       - .env
     depends_on:
@@ -47,3 +49,6 @@ services:
       options:
         max-size: "50m"
         max-file: "2"
+
+volumes:
+  mysql_data:

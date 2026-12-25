@@ -5,78 +5,82 @@
 
   vars:
     deploy_path: /opt/dddns
-    nginx_conf_dir: "{{ deploy_path }}/nginx"
+    caddy_conf_dir: "{{ deploy_path }}/caddy"
     initdb_conf_dir: "{{ deploy_path }}/initdb"
 
   tasks:
-  - name: ensure deploy directory exists
+  # --- host: docker ---
+  - name: install prerequisites
+    apt:
+      name: [ca-certificates, curl, python3-debian]   # python3-debian: needed by deb822_repository
+      state: present
+      update_cache: true
+      cache_valid_time: 3600
+
+  - name: add docker apt key
+    get_url:
+      url: https://download.docker.com/linux/debian/gpg
+      dest: /etc/apt/keyrings/docker.asc
+      mode: '0644'
+
+  - name: add docker apt repository
+    deb822_repository:
+      name: docker
+      types: deb
+      uris: https://download.docker.com/linux/debian
+      suites: "{{ ansible_distribution_release }}"
+      components: stable
+      signed_by: /etc/apt/keyrings/docker.asc
+
+  - name: install docker
+    apt:
+      name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+      state: present
+      update_cache: true
+      cache_valid_time: 3600
+
+  - name: enable docker
+    service:
+      name: docker
+      state: started
+      enabled: true
+
+  # --- dddns ---
+  - name: ensure config directories exist
     file:
-      path: "{{ deploy_path }}"
+      path: "{{ item }}"
       state: directory
       owner: root
       group: root
       mode: '0755'
+    loop:
+      - "{{ deploy_path }}"
+      - "{{ caddy_conf_dir }}"
+      - "{{ initdb_conf_dir }}"
 
-  - name: copy .env to deploy directory
+  - name: copy .env
     copy:
       src: files/deploy/env
       dest: "{{ deploy_path }}/.env"
       owner: root
       group: root
-      mode: '0644'
+      mode: '0600'
 
-  - name: copy docker-compose.yml and docker-compose.prod.yml to deploy directory
+  - name: copy config files
     copy:
-      src: "files/deploy/{{ item }}"
-      dest: "{{ deploy_path }}/{{ item }}"
+      src: "files/deploy/{{ item.src }}"
+      dest: "{{ item.dest }}"
       owner: root
       group: root
       mode: '0644'
     loop:
-      - docker-compose.yml
-      - docker-compose.prod.yml
+      - { src: docker-compose.yml,      dest: "{{ deploy_path }}/docker-compose.yml" }
+      - { src: docker-compose.prod.yml, dest: "{{ deploy_path }}/docker-compose.prod.yml" }
+      - { src: Caddyfile,               dest: "{{ caddy_conf_dir }}/Caddyfile" }
+      - { src: init.sql,                dest: "{{ initdb_conf_dir }}/init.sql" }
+    loop_control: { label: "{{ item.src }}" }
 
-  - name: ensure nginx config directory exists
-    file:
-      path: "{{ nginx_conf_dir }}"
-      state: directory
-      owner: root
-      group: root
-      mode: '0755'
-
-  - name: copy nginx.conf to nginx config directory
-    copy:
-      src: files/deploy/nginx.conf
-      dest: "{{ nginx_conf_dir }}/nginx.conf"
-      owner: root
-      group: root
-      mode: '0644'
-
-  - name: ensure initdb directory exists
-    file:
-      path: "{{ initdb_conf_dir }}"
-      state: directory
-      owner: root
-      group: root
-      mode: '0755'
-
-  - name: copy init.sql to initdb directory
-    copy:
-      src: files/deploy/init.sql
-      dest: "{{ initdb_conf_dir }}/init.sql"
-      owner: root
-      group: root
-      mode: '0644'
-
-  - name: Stop existing containers
-    community.docker.docker_compose_v2:
-      project_src: "{{ deploy_path }}"
-      files:
-        - docker-compose.yml
-        - docker-compose.prod.yml
-      state: absent
-
-  - name: Pull and deploy containers
+  - name: pull and deploy containers
     community.docker.docker_compose_v2:
       project_src: "{{ deploy_path }}"
       files:
@@ -84,5 +88,5 @@
         - docker-compose.prod.yml
       pull: always
       state: present
-      recreate: auto
+      recreate: always
       remove_orphans: true

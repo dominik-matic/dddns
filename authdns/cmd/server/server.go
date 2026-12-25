@@ -19,12 +19,14 @@ func main() {
 		log.Fatalf("DB error: %v", err)
 	}
 
-	dnsServer := &dns.Server{Addr: ":53", Net: "udp"}
 	dns.HandleFunc("dominikmatic.com", dnsserver.HandleDNSRequest)
 
-	log.Println("Starting authdns on :53")
-	err = dnsServer.ListenAndServe()
-	if err != nil {
-		log.Fatalf("Failed to start authdns: %s", err.Error())
+	errs := make(chan error, 2)
+	for _, network := range []string{"udp", "tcp"} {
+		server := &dns.Server{Addr: ":53", Net: network}
+		go func() { errs <- server.ListenAndServe() }()
 	}
+
+	log.Println("Starting authdns on :53 (udp+tcp)")
+	log.Fatalf("Failed to start authdns: %v", <-errs)
 }
