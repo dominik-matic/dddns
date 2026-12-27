@@ -24,7 +24,7 @@ func main() {
 
 	port := "53530"
 	log.Printf("Listening on :%s", port)
-	if http.ListenAndServe(":"+port, nil); err != nil {
+	if err = http.ListenAndServe(":"+port, nil); err != nil {
 		log.Fatalf("Server error: %v", err)
 	}
 }
