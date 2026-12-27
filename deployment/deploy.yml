@@ -54,11 +54,9 @@
 
   - name: disable systemd-resolved stub listener
     copy:
+      src: files/resolved/no-stub.conf
       dest: /etc/systemd/resolved.conf.d/no-stub.conf
       mode: '0644'
-      content: |
-        [Resolve]
-        DNSStubListener=no
     notify: restart systemd-resolved
 
   - name: point resolv.conf at upstream resolvers instead of the stub
