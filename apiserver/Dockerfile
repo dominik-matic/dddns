@@ -1,14 +1,18 @@
-FROM golang:1.24.5-alpine
+# syntax=docker/dockerfile:1
 
-WORKDIR /app
+FROM --platform=$BUILDPLATFORM golang:1.24.5 AS build
+WORKDIR /src
 
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
 
-RUN go build -o server ./cmd/server/server.go
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags "-s -w" -o /server ./cmd/server
 
-EXPOSE 53535
-
-CMD ["./server"]
+FROM gcr.io/distroless/static:nonroot
+COPY --from=build /server /server
+EXPOSE 53530
+USER nonroot:nonroot
+ENTRYPOINT ["/server"]

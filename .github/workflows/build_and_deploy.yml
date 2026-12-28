@@ -5,22 +5,39 @@ on:
 jobs:
   build_and_push_images:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [authdns, apiserver]
     steps:
-    - uses: actions/checkout@v3
-    - name: Log into dockerhub
-      run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-    - name: Build the Authoritative DNS image
-      run: |
-        cd authdns
-        docker build -t dominikmatic/dddns-authdns:latest .
-    - name: Build the API server image
-      run: |
-        cd apiserver
-        docker build -t dominikmatic/dddns-apiserver:latest .
-    - name: Push the authdns Docker image
-      run: docker push dominikmatic/dddns-authdns:latest
-    - name: Push the apiserver Docker image
-      run: docker push dominikmatic/dddns-apiserver:latest
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/dominik-matic/dddns-${{ matrix.service }}
+          tags: |
+            type=sha
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
   deploy:
     needs: build_and_push_images
     runs-on: ubuntu-latest
@@ -34,6 +51,7 @@ jobs:
         DB_HOST=${{ secrets.DB_HOST }}
         DB_NAME=${{ secrets.DB_NAME }}
         AUTH_TOKEN=${{ secrets.AUTH_TOKEN }}
+        IMAGE_TAG=sha-${GITHUB_SHA::7}
         EOF
     - name: Run ansible playbook
       uses: dawidd6/action-ansible-playbook@v2

@@ -23,10 +23,10 @@ func main() {
 
 	errs := make(chan error, 2)
 	for _, network := range []string{"udp", "tcp"} {
-		server := &dns.Server{Addr: ":53", Net: network}
+		server := &dns.Server{Addr: ":1053", Net: network}
 		go func() { errs <- server.ListenAndServe() }()
 	}
 
-	log.Println("Starting authdns on :53 (udp+tcp)")
+	log.Println("Starting authdns on :1053 (udp+tcp)")
 	log.Fatalf("Failed to start authdns: %v", <-errs)
 }

@@ -20,12 +20,12 @@ services:
         max-file: "2"
 
   authdns:
-    image: dominikmatic/dddns-authdns:latest
+    image: ghcr.io/dominik-matic/dddns-authdns:${IMAGE_TAG:-latest}
     container_name: dddns-authdns
     restart: unless-stopped
     ports:
-      - "53:53/udp"
-      - "53:53/tcp"
+      - "53:1053/udp"
+      - "53:1053/tcp"
     env_file:
       - .env
     depends_on:
@@ -37,7 +37,7 @@ services:
         max-file: "2"
 
   apiserver:
-    image: dominikmatic/dddns-apiserver:latest
+    image: ghcr.io/dominik-matic/dddns-apiserver:${IMAGE_TAG:-latest}
     container_name: dddns-apiserver
     restart: unless-stopped
     env_file:

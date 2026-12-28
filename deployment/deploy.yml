@@ -115,6 +115,12 @@
       recreate: always
       remove_orphans: true
 
+  - name: remove unused images
+    community.docker.docker_prune:
+      images: true
+      images_filters:
+        dangling: false
+
   handlers:
   - name: restart systemd-resolved
     service:
